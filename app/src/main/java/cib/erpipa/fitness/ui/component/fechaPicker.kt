@@ -99,7 +99,7 @@ fun fechaPicker(
     }
 }
 // Funció auxiliar per formatar la data
-private fun formatDate(millis: Long): String {
+fun formatDate(millis: Long): String {
 
     val formatter = SimpleDateFormat(
         "dd/MM/yyyy",
