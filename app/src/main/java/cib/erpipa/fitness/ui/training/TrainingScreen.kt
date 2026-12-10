@@ -3,6 +3,7 @@ package cib.erpipa.fitness.ui.training
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +22,24 @@ fun TrainingScreen(
     val exercises = viewModel.exercises
     val isLoading = viewModel.isLoading
     val error = viewModel.error
+
+    val listState = rememberLazyListState()
+
+    // Scroll infinito robusto utilizando snapshotFlow para detectar el final de la lista
+    LaunchedEffect(listState, viewModel.hasNextPage) {
+        snapshotFlow {
+            val layoutInfo = listState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            
+            totalItems > 0 && lastVisibleItemIndex >= totalItems - 6
+        }
+            .collect { isNearEnd ->
+                if (isNearEnd && viewModel.hasNextPage && !viewModel.isLoading && viewModel.error == null) {
+                    viewModel.loadMore()
+                }
+            }
+    }
 
     Column(
         modifier = Modifier
@@ -43,10 +62,11 @@ fun TrainingScreen(
         Spacer(Modifier.height(16.dp))
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = 16.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
-
             items(
                 items = exercises,
                 key = { it.exerciseId }
@@ -113,39 +133,26 @@ fun TrainingScreen(
 
             if (error != null) {
                 item {
-                    Column {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
                             text = error,
                             color = MaterialTheme.colorScheme.error
                         )
 
+                        Spacer(Modifier.height(8.dp))
+
                         Button(
                             onClick = {
-                                if (exercises.isEmpty()) {
-                                    viewModel.loadExercises()
-                                } else {
-                                    viewModel.loadMore()
-                                }
+                                viewModel.loadExercises()
                             }
                         ) {
                             Text("Tornar a provar")
                         }
-                    }
-                }
-            }
-
-            if (viewModel.hasNextPage &&
-                !isLoading &&
-                error == null) {
-
-                item {
-                    Button(
-                        onClick = {
-                            viewModel.loadMore()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Carregar més exercicis")
                     }
                 }
             }
