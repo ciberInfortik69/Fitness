@@ -12,106 +12,63 @@ import retrofit2.Callback
 import retrofit2.Response
 
 class TrainingViewModel : ViewModel() {
-
-    private var nextCursor: String? = null
-    var hasNextPage by mutableStateOf(true)
-        private set
-
     var exercises by mutableStateOf<List<Exercise>>(emptyList())
         private set
-
     var isLoading by mutableStateOf(false)
         private set
-
     var error by mutableStateOf<String?>(null)
         private set
 
-    private var currentCall: Call<ExerciseResponse>? = null
+    var hasNextPage by mutableStateOf(true)
+        private set
 
-    init {
-        loadExercises()
-    }
+    private var nextCursor: String? = null
+    private var activeCall: Call<ExerciseResponse>? = null
 
-    // Demana la primera pàgina
+    init { loadMore() }
+
     fun loadExercises() {
         nextCursor = null
-        hasNextPage = false
+        hasNextPage = true
         exercises = emptyList()
-        requestExercises(null)
+        loadMore()
     }
 
-    // Demana la pàgina següent
     fun loadMore() {
         if (isLoading || !hasNextPage) return
-
-        val cursor = nextCursor ?: return
-        requestExercises(cursor)
-    }
-
-    private fun requestExercises(cursor: String?) {
-
-        if (isLoading) return
-
         isLoading = true
         error = null
 
-        val call = ExerciseApiClient.service
-            .getExercises(after = cursor)
-
-        currentCall = call
-
+        val call = ExerciseApiClient.service.getExercises(25, nextCursor)
+        activeCall = call
         call.enqueue(object : Callback<ExerciseResponse> {
-
             override fun onResponse(
                 call: Call<ExerciseResponse>,
                 response: Response<ExerciseResponse>
             ) {
-                if (call !== currentCall) return
-
-                isLoading = false
-                currentCall = null
-
                 val body = response.body()
-
-                if (response.isSuccessful &&
-                    body?.success == true) {
-
-                    exercises = if (cursor == null) {
-                        body.data
-                    } else {
-                        exercises + body.data
-                    }
-
-                    nextCursor = body.meta.nextCursor
-
-                    hasNextPage =
-                        body.meta.hasNextPage &&
-                                nextCursor != null
-
+                if (response.isSuccessful && body != null && body.success) {
+                    exercises = (exercises + body.data)
+                        .distinctBy { it.exerciseId }
+                    val cursor = body.meta.nextCursor
+                    hasNextPage = body.meta.hasNextPage &&
+                            cursor != null && cursor != nextCursor
+                    nextCursor = cursor
                 } else {
-                    error = "Error HTTP: ${response.code()}"
+                    error = "Error HTTP:${response.code()}"
                 }
+                isLoading = false
             }
 
-            override fun onFailure(
-                call: Call<ExerciseResponse>,
-                t: Throwable
-            ) {
-                if (call !== currentCall) return
-
+            override fun onFailure(call: Call<ExerciseResponse>, t: Throwable) {
+                if (!call.isCanceled) error = t.message ?: "Error de connexió"
                 isLoading = false
-                currentCall = null
-
-                if (!call.isCanceled) {
-                    error = "Error de connexió: ${t.message}"
-                }
             }
         })
     }
 
     override fun onCleared() {
-        currentCall?.cancel()
-        currentCall = null
+        activeCall?.cancel()
         super.onCleared()
     }
 }
