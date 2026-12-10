@@ -32,6 +32,7 @@ class Profile {
         altura = prefs.getInt("altura", 0)
         objetivo = prefs.getString("objetivo", "")
     }
+    // añadida nueva rama el pibe
 
     fun guardarPerfil(context: Context) {
         val prefs = SharedPreferencesManager.getInstance(context)

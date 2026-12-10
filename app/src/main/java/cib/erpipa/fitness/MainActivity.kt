@@ -29,7 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import cib.erpipa.fitness.ui.screen.EditProfileScreen
 import cib.erpipa.fitness.ui.screen.ProfileScreen
-import cib.erpipa.fitness.ui.screen.TrainingScreen
+import cib.erpipa.fitness.ui.training.TrainingScreen
 import cib.erpipa.fitness.ui.screen.WeightTrackinScreen
 import cib.erpipa.fitness.ui.theme.FitnessTheme
 
