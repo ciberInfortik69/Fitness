@@ -14,4 +14,5 @@ object ExerciseApiClient {
 
     val service: ExerciseDbApi =
         retrofit.create(ExerciseDbApi::class.java)
+
 }

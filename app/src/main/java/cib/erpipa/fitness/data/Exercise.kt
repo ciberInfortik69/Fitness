@@ -1,7 +1,6 @@
 package cib.erpipa.fitness.data
 
-//El que retorna la API i ens interesa
-data class Exercise(
+data class Exercise (
     val exerciseId: String,
     val name: String,
     val gifUrl: String,
