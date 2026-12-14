@@ -1,0 +1,104 @@
+
+name: FitnessApp CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # 1. Pruebas unitarias
+  unit-tests:
+    name: Unit Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descarregar el codi
+        uses: actions/checkout@v6
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Executar proves unitàries
+        run: ./gradlew :app:testDebugUnitTest
+
+  # 2. Android Lint
+  android-lint:
+    name: Android Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descarregar el codi
+        uses: actions/checkout@v6
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Executar Android Lint
+        run: ./gradlew :app:lintDebug
+
+  # 3. Pruebas de integración
+  integration-tests:
+    name: Integration Testing
+    needs: [unit-tests, android-lint]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descarregar el codi
+        uses: actions/checkout@v6
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Executar proves d'integració
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          script: ./gradlew :app:connectedDebugAndroidTest
+
+  # 4. Generar APK Debug
+  generate-apk:
+    name: Generate APK Debug
+    needs: integration-tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descarregar el codi
+        uses: actions/checkout@v6
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Donar permisos a Gradle
+        run: chmod +x gradlew
+
+      - name: Generar APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitnessApp-APK
+          path: app/build/outputs/apk/debug/*.apk
