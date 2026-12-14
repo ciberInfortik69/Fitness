@@ -11,9 +11,9 @@ interface ExerciseDbApi {
         @Query("after") after: String? = null
     ): Call<ExerciseResponse>
 
-    @GET("api/v1/exercises/search?")
-    fun getExercises(
-        @Query("search") after: String
+    @GET("api/v1/exercises/search")
+    fun searchExercises(
+        @Query("search") search: String
     ): Call<ExerciseResponse>
 
 }
