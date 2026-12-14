@@ -39,7 +39,7 @@ class TrainingViewModel : ViewModel() {
         isLoading = true
         error = null
 
-        val call = ExerciseApiClient.service.getExercises(25, nextCursor)
+        val call = ExerciseApiClient.service.getExercises(after = nextCursor)
         activeCall = call
         call.enqueue(object : Callback<ExerciseResponse> {
             override fun onResponse(
